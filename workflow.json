@@ -1,0 +1,202 @@
+{
+  "name": "Trial User Activation Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Trial Signup (Responses)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "YOUR_SHEET_GID",
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=YOUR_SHEET_GID"
+        },
+        "event": "rowAdded",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTrigger",
+      "typeVersion": 1,
+      "position": [20, 20],
+      "id": "f2d81d4b-7b65-4030-ab32-7d32d65b212d",
+      "name": "Google Sheets Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/chat",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "content-type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama3.2\",\n  \"stream\": false,\n  \"keep_alive\": \"2h\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Write a friendly welcome email for a SaaS trial user. Their name is {{ $json['Full Name'] }}, they work at {{ $json['Company Name'] }} as a {{ $json['Your Job Role'] }}. Keep it under 100 words. Sound human, not robotic. Include a subject line. No signatures needed.\"\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [220, 20],
+      "id": "f668430a-885a-4c75-921e-729532631f56",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Google Sheets Trigger').item.json['Email Address'] }}",
+        "subject": "AI Welcome Email",
+        "emailType": "text",
+        "message": "={{ $json.message.content }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [220, -160],
+      "id": "d9934038-8d44-4540-9d65-19eddabaec59",
+      "name": "Gmail",
+      "webhookId": "00e3d895-90fa-4fa0-be6a-90e02aaf94ce"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Trial Signup (Responses)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "YOUR_SHEET_GID",
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=YOUR_SHEET_GID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email Address": "{{ $('Google Sheets Trigger').item.json['Email Address'] }}",
+            "Email Status": "Day 1 Sent"
+          },
+          "matchingColumns": ["Email Address"],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [520, -160],
+      "id": "420ef955-21b2-418a-b00c-92cc40a96f0f",
+      "name": "Google Sheets",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": { "amount": 3, "unit": "days" },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [660, -300],
+      "id": "61616c2b-12d5-4561-b3d7-c451bd0902e9",
+      "name": "Wait",
+      "webhookId": "270b4cc5-a8e6-4b61-92d3-88c6a0ed747b"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:11434/api/chat",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "content-type", "value": "application/json" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama3.2\",\n  \"stream\": false,\n  \"keep_alive\": \"2h\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": {{ JSON.stringify(\"Write a short follow-up email for \" + $('Google Sheets Trigger').first().json['Full Name'] + \" who signed up 3 days ago but has not logged in. They are a \" + $('Google Sheets Trigger').first().json['Your Job Role'] + \" at \" + $('Google Sheets Trigger').first().json['Company Name'] + \". Tone: warm, helpful, not pushy. Ask if they are stuck and offer help. Under 80 words. Include a subject line.\") }}\n    }\n  ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [860, -300],
+      "id": "ba2177de-dba4-4224-abfa-5209795325b5",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Google Sheets Trigger').first().json['Email Address'] }}",
+        "subject": "={{ $json.message.content.split('\\n')[0] }}",
+        "emailType": "text",
+        "message": "={{ $json.message.content }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [920, 60],
+      "id": "81477909-b30e-4f7b-960d-05d32d252efc",
+      "name": "Gmail1",
+      "webhookId": "3bddc75b-54ac-4428-ab53-d1946490b0b8"
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_SHEET_ID",
+          "mode": "list",
+          "cachedResultName": "Trial Signup (Responses)",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "YOUR_SHEET_GID",
+          "mode": "list",
+          "cachedResultName": "Form Responses 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit#gid=YOUR_SHEET_GID"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Email Status": "Day 3 Sent",
+            "Email Address": "={{ $('Google Sheets Trigger').first().json['Email Address'] }}"
+          },
+          "matchingColumns": ["Email Address"],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.6,
+      "position": [1220, 100],
+      "id": "5182b787-20fc-46fb-b25d-1628226659f0",
+      "name": "Google Sheets1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Sheets Trigger": { "main": [[{ "node": "HTTP Request", "type": "main", "index": 0 }]] },
+    "HTTP Request": { "main": [[{ "node": "Gmail", "type": "main", "index": 0 }]] },
+    "Gmail": { "main": [[{ "node": "Google Sheets", "type": "main", "index": 0 }]] },
+    "Google Sheets": { "main": [[{ "node": "Wait", "type": "main", "index": 0 }]] },
+    "Wait": { "main": [[{ "node": "HTTP Request1", "type": "main", "index": 0 }]] },
+    "HTTP Request1": { "main": [[{ "node": "Gmail1", "type": "main", "index": 0 }]] },
+    "Gmail1": { "main": [[{ "node": "Google Sheets1", "type": "main", "index": 0 }]] }
+  },
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "tags": []
+}
